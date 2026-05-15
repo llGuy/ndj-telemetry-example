@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShopDemo — Browse Products</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f5f5f5;
+            color: #1a1a1a;
+        }
+
+        /* Nav */
+        nav {
+            background: #1a1a1a;
+            color: white;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        nav .logo { font-size: 20px; font-weight: 700; }
+        nav .nav-links { display: flex; gap: 24px; }
+        nav .nav-links a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        nav .nav-links a:hover { color: white; }
+        .search-bar {
+            display: flex;
+            gap: 8px;
+        }
+        .search-bar input {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            width: 260px;
+            font-size: 14px;
+        }
+        .search-bar button {
+            padding: 8px 16px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Hero */
+        .hero {
+            background: linear-gradient(135deg, #1e3a5f, #2563eb);
+            color: white;
+            padding: 60px 32px;
+            text-align: center;
+        }
+        .hero h1 { font-size: 36px; margin-bottom: 12px; }
+        .hero p { font-size: 16px; opacity: 0.85; }
+
+        /* Category tabs */
+        .categories {
+            display: flex;
+            gap: 0;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 0 32px;
+            overflow-x: auto;
+        }
+        .cat-tab {
+            padding: 14px 24px;
+            font-size: 14px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            color: #666;
+            transition: all 0.15s;
+        }
+        .cat-tab:hover { color: #1a1a1a; }
+        .cat-tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            font-weight: 600;
+        }
+
+        /* Filters sidebar + grid layout */
+        .main-content {
+            display: flex;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 32px;
+            gap: 24px;
+        }
+
+        .filters {
+            width: 220px;
+            flex-shrink: 0;
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            height: fit-content;
+            position: sticky;
+            top: 80px;
+        }
+        .filters h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #333;
+        }
+        .filter-group { margin-bottom: 20px; }
+        .filter-group label {
+            display: block;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 6px;
+        }
+        .filter-group select, .filter-group input[type="range"] {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .filter-group .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            color: #555;
+            cursor: pointer;
+        }
+        .filter-group input[type="checkbox"] { cursor: pointer; }
+        .price-display {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+        .filter-apply {
+            width: 100%;
+            padding: 8px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        /* Product grid */
+        .products {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        .product-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: box-shadow 0.15s;
+        }
+        .product-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+        .product-img {
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+        }
+        .product-info { padding: 16px; }
+        .product-info h4 { font-size: 15px; margin-bottom: 4px; }
+        .product-info .brand { font-size: 12px; color: #888; margin-bottom: 8px; }
+        .product-info .price { font-size: 18px; font-weight: 700; color: #2563eb; }
+        .product-info .old-price {
+            font-size: 13px;
+            color: #aaa;
+            text-decoration: line-through;
+            margin-left: 8px;
+        }
+        .product-info .rating {
+            font-size: 12px;
+            color: #f59e0b;
+            margin-top: 6px;
+        }
+        .product-actions {
+            display: flex;
+            gap: 8px;
+            padding: 0 16px 16px;
+        }
+        .btn-cart, .btn-wishlist {
+            flex: 1;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-cart {
+            background: #2563eb;
+            color: white;
+            border: none;
+        }
+        .btn-wishlist {
+            background: white;
+            border: 1px solid #ddd;
+            color: #555;
+        }
+
+        /* Product detail modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal h2 { margin-bottom: 8px; }
+        .modal .modal-brand { color: #888; font-size: 14px; margin-bottom: 16px; }
+        .modal .modal-price { font-size: 28px; font-weight: 700; color: #2563eb; margin-bottom: 16px; }
+        .modal .modal-desc { font-size: 14px; line-height: 1.6; color: #555; margin-bottom: 20px; }
+        .modal .size-options { display: flex; gap: 8px; margin-bottom: 20px; }
+        .modal .size-btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            background: white;
+        }
+        .modal .size-btn.selected { border-color: #2563eb; color: #2563eb; }
+        .modal .qty-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+        .modal .qty-row label { font-size: 14px; }
+        .modal .qty-row input {
+            width: 60px;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .modal .btn-add-cart {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .modal .close-btn {
+            float: right;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #888;
+        }
+
+        /* Reviews section */
+        .reviews-section {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 32px;
+        }
+        .reviews-section h2 { margin-bottom: 20px; }
+        .review-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+        .review-card .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .review-card .reviewer { font-weight: 600; font-size: 14px; }
+        .review-card .review-date { color: #888; font-size: 12px; }
+        .review-card .review-stars { color: #f59e0b; font-size: 13px; margin-bottom: 8px; }
+        .review-card .review-text { font-size: 14px; line-height: 1.6; color: #444; }
+
+        /* Write review */
+        .write-review {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-top: 20px;
+        }
+        .write-review h3 { margin-bottom: 16px; font-size: 16px; }
+        .write-review textarea {
+            width: 100%;
+            height: 100px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 12px;
+        }
+        .write-review .review-meta {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .write-review .review-meta input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .write-review .star-select {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+        .write-review .star-select span {
+            font-size: 24px;
+            cursor: pointer;
+            color: #ddd;
+        }
+        .write-review .star-select span.filled { color: #f59e0b; }
+        .write-review button {
+            padding: 10px 24px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Newsletter */
+        .newsletter {
+            background: #1a1a1a;
+            color: white;
+            padding: 48px 32px;
+            text-align: center;
+        }
+        .newsletter h2 { margin-bottom: 8px; }
+        .newsletter p { color: #999; margin-bottom: 20px; font-size: 14px; }
+        .newsletter form {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+        .newsletter input {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            width: 300px;
+            font-size: 14px;
+        }
+        .newsletter button {
+            padding: 10px 24px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        /* Footer */
+        footer {
+            background: #111;
+            color: #888;
+            padding: 32px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        footer a { color: #aaa; text-decoration: none; }
+        footer .footer-links { display: flex; gap: 20px; }
+
+        /* Debug panel */
+        #debug-panel {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            width: 360px;
+            max-height: 250px;
+            background: rgba(0,0,0,0.9);
+            color: #0f0;
+            font-family: monospace;
+            font-size: 11px;
+            padding: 10px;
+            overflow-y: auto;
+            z-index: 999;
+            border-top-left-radius: 8px;
+        }
+        #debug-panel .debug-title {
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        #debug-panel .d-trajectory { color: #60a5fa; }
+        #debug-panel .d-click { color: #f87171; }
+        #debug-panel .d-typing { color: #4ade80; }
+        #debug-panel .d-scroll { color: #c084fc; }
+        #debug-toggle {
+            position: fixed;
+            bottom: 10px;
+            right: 370px;
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            z-index: 999;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav>
+        <div class="logo">ShopDemo</div>
+        <div class="nav-links">
+            <a>New Arrivals</a>
+            <a>Men</a>
+            <a>Women</a>
+            <a>Kids</a>
+            <a>Sale</a>
+        </div>
+        <div class="search-bar">
+            <input type="text" placeholder="Search products..." id="search-input" />
+            <button>Search</button>
+        </div>
+    </nav>
+
+    <!-- Hero banner -->
+    <div class="hero">
+        <h1>Winter Collection 2026</h1>
+        <p>Up to 40% off on selected items. Free shipping on orders over $75.</p>
+    </div>
+
+    <!-- Category tabs -->
+    <div class="categories">
+        <div class="cat-tab active" data-cat="all">All Products</div>
+        <div class="cat-tab" data-cat="jackets">Jackets</div>
+        <div class="cat-tab" data-cat="shoes">Shoes</div>
+        <div class="cat-tab" data-cat="accessories">Accessories</div>
+        <div class="cat-tab" data-cat="pants">Pants</div>
+        <div class="cat-tab" data-cat="shirts">Shirts</div>
+        <div class="cat-tab" data-cat="activewear">Activewear</div>
+    </div>
+
+    <!-- Main content -->
+    <div class="main-content">
+        <!-- Filters -->
+        <div class="filters">
+            <h3>Filters</h3>
+            <div class="filter-group">
+                <label>Sort by</label>
+                <select>
+                    <option>Recommended</option>
+                    <option>Price: Low to High</option>
+                    <option>Price: High to Low</option>
+                    <option>Newest</option>
+                    <option>Best Rated</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Price Range</label>
+                <input type="range" min="0" max="500" value="500" id="price-range" />
+                <div class="price-display">Up to $<span id="price-val">500</span></div>
+            </div>
+            <div class="filter-group">
+                <label>Brand</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> NorthPeak</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> UrbanTrail</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> Summit Co.</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> Basecamp</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> Alpine Edge</label>
+            </div>
+            <div class="filter-group">
+                <label>Size</label>
+                <label class="checkbox-row"><input type="checkbox" /> XS</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> S</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> M</label>
+                <label class="checkbox-row"><input type="checkbox" checked /> L</label>
+                <label class="checkbox-row"><input type="checkbox" /> XL</label>
+            </div>
+            <button class="filter-apply">Apply Filters</button>
+        </div>
+
+        <!-- Product grid -->
+        <div class="products" id="product-grid"></div>
+    </div>
+
+    <!-- Reviews section -->
+    <div class="reviews-section">
+        <h2>Customer Reviews</h2>
+        <div id="reviews-list"></div>
+        <div class="write-review">
+            <h3>Write a Review</h3>
+            <div class="star-select" id="star-select">
+                <span data-star="1">★</span>
+                <span data-star="2">★</span>
+                <span data-star="3">★</span>
+                <span data-star="4">★</span>
+                <span data-star="5">★</span>
+            </div>
+            <div class="review-meta">
+                <input type="text" placeholder="Your name" />
+                <input type="email" placeholder="Email" />
+            </div>
+            <textarea placeholder="Share your experience with our products..."></textarea>
+            <button id="submit-review">Submit Review</button>
+        </div>
+    </div>
+
+    <!-- Newsletter -->
+    <div class="newsletter">
+        <h2>Stay in the Loop</h2>
+        <p>Subscribe for exclusive deals and early access to new collections.</p>
+        <form id="newsletter-form">
+            <input type="email" placeholder="Enter your email" />
+            <button type="submit">Subscribe</button>
+        </form>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div>&copy; 2026 ShopDemo. All rights reserved.</div>
+        <div class="footer-links">
+            <a>Privacy</a>
+            <a>Terms</a>
+            <a>Contact</a>
+            <a>Returns</a>
+        </div>
+    </footer>
+
+    <!-- Product detail modal -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal-content"></div>
+    </div>
+
+    <!-- Debug panel -->
+    <button id="debug-toggle">Toggle Debug</button>
+    <div id="debug-panel">
+        <div class="debug-title">CUA Detection — Collapsed Events</div>
+        <div id="debug-log"></div>
+    </div>
+
+    <script>
+    // ================================================================
+    // Fake data generation
+    // ================================================================
+    const PRODUCTS = [
+        { name: "Alpine Down Jacket", brand: "NorthPeak", price: 289, oldPrice: 349, rating: 4.8, reviews: 142, emoji: "🧥", cat: "jackets" },
+        { name: "Trail Runner GTX", brand: "Summit Co.", price: 159, oldPrice: 199, rating: 4.6, reviews: 89, emoji: "👟", cat: "shoes" },
+        { name: "Merino Wool Beanie", brand: "Basecamp", price: 34, oldPrice: null, rating: 4.9, reviews: 203, emoji: "🧶", cat: "accessories" },
+        { name: "Expedition Cargo Pants", brand: "UrbanTrail", price: 119, oldPrice: 149, rating: 4.5, reviews: 67, emoji: "👖", cat: "pants" },
+        { name: "Thermal Henley Shirt", brand: "Alpine Edge", price: 65, oldPrice: 79, rating: 4.7, reviews: 156, emoji: "👕", cat: "shirts" },
+        { name: "Waterproof Shell Jacket", brand: "Summit Co.", price: 349, oldPrice: 429, rating: 4.9, reviews: 312, emoji: "🧥", cat: "jackets" },
+        { name: "Urban Sneakers", brand: "UrbanTrail", price: 129, oldPrice: null, rating: 4.4, reviews: 45, emoji: "👟", cat: "shoes" },
+        { name: "Leather Belt", brand: "Basecamp", price: 48, oldPrice: 59, rating: 4.3, reviews: 78, emoji: "🪢", cat: "accessories" },
+        { name: "Flex Training Shorts", brand: "Alpine Edge", price: 55, oldPrice: null, rating: 4.6, reviews: 92, emoji: "🩳", cat: "activewear" },
+        { name: "Softshell Vest", brand: "NorthPeak", price: 145, oldPrice: 179, rating: 4.7, reviews: 118, emoji: "🦺", cat: "jackets" },
+        { name: "Hiking Boots Pro", brand: "Summit Co.", price: 219, oldPrice: 269, rating: 4.8, reviews: 267, emoji: "🥾", cat: "shoes" },
+        { name: "Titanium Watch", brand: "Basecamp", price: 199, oldPrice: 249, rating: 4.5, reviews: 134, emoji: "⌚", cat: "accessories" },
+        { name: "Slim Fit Chinos", brand: "UrbanTrail", price: 89, oldPrice: null, rating: 4.4, reviews: 56, emoji: "👖", cat: "pants" },
+        { name: "Performance Tee", brand: "Alpine Edge", price: 42, oldPrice: null, rating: 4.3, reviews: 189, emoji: "👕", cat: "activewear" },
+        { name: "Puffer Parka", brand: "NorthPeak", price: 399, oldPrice: 479, rating: 4.9, reviews: 88, emoji: "🧥", cat: "jackets" },
+        { name: "Canvas Backpack", brand: "Basecamp", price: 79, oldPrice: 99, rating: 4.6, reviews: 145, emoji: "🎒", cat: "accessories" },
+        { name: "Compression Leggings", brand: "Alpine Edge", price: 68, oldPrice: null, rating: 4.5, reviews: 73, emoji: "🩲", cat: "activewear" },
+        { name: "Flannel Shirt", brand: "UrbanTrail", price: 72, oldPrice: 89, rating: 4.7, reviews: 201, emoji: "👔", cat: "shirts" },
+    ];
+
+    const REVIEWS = [
+        { name: "Alex M.", date: "Feb 12, 2026", stars: 5, text: "Absolutely love the quality. The down jacket kept me warm during a week of skiing in Colorado. Highly recommend for anyone who spends time outdoors in winter." },
+        { name: "Sarah K.", date: "Feb 8, 2026", stars: 4, text: "Great shoes for trail running. They handle mud and wet rocks really well. Only complaint is they run slightly narrow — I'd suggest going half a size up." },
+        { name: "Mike D.", date: "Jan 29, 2026", stars: 5, text: "Third time ordering from here. Consistent quality across everything I've bought. The cargo pants are my everyday go-to now." },
+        { name: "Jess T.", date: "Jan 22, 2026", stars: 3, text: "The beanie is nice but started pilling after a few weeks. Expected better for the price point. Customer service was helpful though." },
+        { name: "Ryan P.", date: "Jan 15, 2026", stars: 5, text: "The waterproof shell is incredible. Got caught in a downpour on a hike and stayed completely dry. Worth every penny." },
+        { name: "Diana L.", date: "Jan 10, 2026", stars: 4, text: "Really happy with the thermal henley. Soft fabric, fits true to size. Works great as a base layer or on its own." },
+        { name: "Chris W.", date: "Dec 28, 2025", stars: 5, text: "Bought the hiking boots for a trip to Patagonia. They performed flawlessly over 60 miles of trekking. Best boots I've owned." },
+        { name: "Emma R.", date: "Dec 20, 2025", stars: 4, text: "The backpack is well-made and has tons of compartments. It's my daily commute bag now. Wish it had a dedicated laptop sleeve though." },
+    ];
+
+    // Render products
+    function renderProducts(cat) {
+        const grid = document.getElementById('product-grid');
+        grid.innerHTML = '';
+        const filtered = cat === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.cat === cat);
+        filtered.forEach((p, i) => {
+            const colors = ['#e8f0fe', '#fef3e8', '#e8fef0', '#f0e8fe', '#fee8e8', '#e8fefc'];
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            card.innerHTML = `
+                <div class="product-img" style="background:${colors[i % colors.length]}">${p.emoji}</div>
+                <div class="product-info">
+                    <div class="brand">${p.brand}</div>
+                    <h4>${p.name}</h4>
+                    <div>
+                        <span class="price">$${p.price}</span>
+                        ${p.oldPrice ? `<span class="old-price">$${p.oldPrice}</span>` : ''}
+                    </div>
+                    <div class="rating">${'★'.repeat(Math.floor(p.rating))}${'☆'.repeat(5 - Math.floor(p.rating))} ${p.rating} (${p.reviews})</div>
+                </div>
+                <div class="product-actions">
+                    <button class="btn-cart">Add to Cart</button>
+                    <button class="btn-wishlist">♡ Save</button>
+                </div>
+            `;
+            card.addEventListener('click', (e) => {
+                if (e.target.classList.contains('btn-cart') || e.target.classList.contains('btn-wishlist')) return;
+                showModal(p);
+            });
+            card.querySelector('.btn-cart').addEventListener('click', () => {
+                alert(`Added "${p.name}" to cart!`);
+            });
+            card.querySelector('.btn-wishlist').addEventListener('click', () => {
+                alert(`Saved "${p.name}" to wishlist!`);
+            });
+            grid.appendChild(card);
+        });
+    }
+
+    // Render reviews
+    function renderReviews() {
+        const list = document.getElementById('reviews-list');
+        REVIEWS.forEach(r => {
+            const card = document.createElement('div');
+            card.className = 'review-card';
+            card.innerHTML = `
+                <div class="review-header">
+                    <span class="reviewer">${r.name}</span>
+                    <span class="review-date">${r.date}</span>
+                </div>
+                <div class="review-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
+                <div class="review-text">${r.text}</div>
+            `;
+            list.appendChild(card);
+        });
+    }
+
+    // Modal
+    function showModal(p) {
+        const overlay = document.getElementById('modal-overlay');
+        const content = document.getElementById('modal-content');
+        content.innerHTML = `
+            <button class="close-btn" id="close-modal">&times;</button>
+            <h2>${p.name}</h2>
+            <div class="modal-brand">${p.brand}</div>
+            <div class="modal-price">$${p.price} ${p.oldPrice ? `<span style="font-size:16px;color:#aaa;text-decoration:line-through">$${p.oldPrice}</span>` : ''}</div>
+            <div class="modal-desc">
+                Premium quality ${p.name.toLowerCase()} from ${p.brand}. Designed for comfort and durability in any conditions.
+                Features advanced materials and construction for long-lasting performance. Available in multiple sizes and colors.
+                Free returns within 30 days.
+            </div>
+            <div><strong style="font-size:13px">Size:</strong></div>
+            <div class="size-options">
+                <button class="size-btn">XS</button>
+                <button class="size-btn">S</button>
+                <button class="size-btn selected">M</button>
+                <button class="size-btn">L</button>
+                <button class="size-btn">XL</button>
+            </div>
+            <div class="qty-row">
+                <label>Quantity:</label>
+                <input type="number" value="1" min="1" max="10" />
+            </div>
+            <button class="btn-add-cart">Add to Cart — $${p.price}</button>
+        `;
+        overlay.classList.add('active');
+
+        document.getElementById('close-modal').addEventListener('click', () => {
+            overlay.classList.remove('active');
+        });
+
+        content.querySelectorAll('.size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                content.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+            });
+        });
+
+        content.querySelector('.btn-add-cart').addEventListener('click', () => {
+            alert(`Added "${p.name}" to cart!`);
+            overlay.classList.remove('active');
+        });
+    }
+
+    // Category tabs
+    document.querySelectorAll('.cat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            renderProducts(tab.dataset.cat);
+        });
+    });
+
+    // Close modal on overlay click
+    document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) e.target.classList.remove('active');
+    });
+
+    // Price range
+    document.getElementById('price-range').addEventListener('input', (e) => {
+        document.getElementById('price-val').textContent = e.target.value;
+    });
+
+    // Star select
+    document.querySelectorAll('#star-select span').forEach(star => {
+        star.addEventListener('click', () => {
+            const val = parseInt(star.dataset.star);
+            document.querySelectorAll('#star-select span').forEach((s, i) => {
+                s.classList.toggle('filled', i < val);
+            });
+        });
+    });
+
+    // Submit review
+    document.getElementById('submit-review').addEventListener('click', async () => {
+        const token = await NDJ.ready();
+        const line = document.createElement('div');
+        line.textContent = `[TOKEN] ${token ? token.substring(0, 16) + '...' : 'no token'}`;
+        line.style.color = '#ff0';
+        line.style.fontWeight = 'bold';
+        document.getElementById('debug-log').appendChild(line);
+        // In production: send token to your backend, which calls /verify with secret_key + token
+        alert('Review submitted! Thank you.');
+    });
+
+    // Newsletter
+    document.getElementById('newsletter-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const token = await NDJ.ready();
+        const line = document.createElement('div');
+        line.textContent = `[TOKEN] ${token ? token.substring(0, 16) + '...' : 'no token'}`;
+        line.style.color = '#ff0';
+        line.style.fontWeight = 'bold';
+        document.getElementById('debug-log').appendChild(line);
+        // In production: send token to your backend, which calls /verify with secret_key + token
+        alert('Subscribed! Check your inbox.');
+    });
+
+    // Debug toggle
+    const debugPanel = document.getElementById('debug-panel');
+    document.getElementById('debug-toggle').addEventListener('click', () => {
+        debugPanel.style.display = debugPanel.style.display === 'none' ? 'block' : 'none';
+    });
+
+    // Init
+    renderProducts('all');
+    renderReviews();
+    </script>
+
+    <!-- CUA Detection SDK -->
+    <script src="/ndj.js"></script>
+
+    <script>
+    // Wire up debug panel to SDK events
+    const debugLog = document.getElementById('debug-log');
+    const DEBUG_TYPE_CLASS = {
+        click: 'd-click',
+        typing_start: 'd-typing',
+        typing_stop: 'd-typing',
+        scroll: 'd-scroll',
+        visibilitychange: 'd-scroll',
+    };
+
+    function logDebug(text, cls) {
+        const line = document.createElement('div');
+        line.className = cls || '';
+        line.textContent = text;
+        debugLog.appendChild(line);
+        debugLog.scrollTop = debugLog.scrollHeight;
+    }
+
+    NDJ.onEvent = function(ev) {
+        const cls = DEBUG_TYPE_CLASS[ev.type] || '';
+        switch (ev.type) {
+        case 'click':
+            logDebug(`click (${ev.x},${ev.y}) [${ev.target}]`, cls);
+            break;
+        case 'typing_start':
+            logDebug('typing start', cls);
+            break;
+        case 'typing_stop':
+            logDebug(`typing stop — ${(ev.cpm || 0).toFixed(0)} cpm, ${((ev.backspaceRate || 0) * 100).toFixed(0)}% bksp, keyCV ${(ev.keyIntervalCV || 0).toFixed(3)}`, cls);
+            break;
+        case 'visibilitychange':
+            logDebug(`tab ${ev.visible ? 'visible' : 'hidden'}`, cls);
+            break;
+        }
+    };
+    </script>
+</body>
+</html>
